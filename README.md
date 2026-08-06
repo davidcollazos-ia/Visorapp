@@ -43,6 +43,8 @@ Edita `public/config/map-config.json`. Para añadir más opciones al selector no
 
 Para ArcGIS FeatureServer, la URL debe terminar en el identificador numérico de la capa, por ejemplo `.../FeatureServer/0`.
 
+Las capas temáticas iniciales se declaran en la propiedad `layers` del mismo fichero. Usa `"removable": false` para proteger una capa del catálogo. Las capas que se incorporan desde la interfaz —archivos GeoJSON/KML o servicios remotos— son temporales y se pueden quitar de la tabla de contenidos.
+
 ## Arquitectura prevista
 
 - `public/config`: configuración editable que se carga al iniciar el visor.

@@ -11,8 +11,59 @@
   </header>
 
   @if (configurationError()) {
-    <div class="config-error" role="alert">{{ configurationError() }}</div>
+    <div class="config-error" role="alert">
+      {{ configurationError() }}
+      <button type="button" (click)="configurationError.set('')" aria-label="Cerrar aviso">×</button>
+    </div>
   }
+
+  <div class="toc-container" [class.collapsed]="!tocOpen()">
+    @if (tocOpen()) {
+      <section class="toc-panel" aria-label="Tabla de contenidos">
+        <div class="toc-heading">
+          <div><span>Contenido</span><h2>Capas del mapa</h2></div>
+          <button type="button" class="icon-button" (click)="toggleToc()" aria-label="Cerrar tabla de contenidos">‹</button>
+        </div>
+
+        <div class="toc-toolbar">
+          <p>{{ contentLayers().length }} {{ contentLayers().length === 1 ? 'capa disponible' : 'capas disponibles' }}</p>
+          <button type="button" class="add-button" (click)="toggleAddMenu()" aria-label="Añadir capa">＋ Añadir</button>
+          @if (addMenuOpen()) {
+            <div class="add-menu">
+              <button type="button" (click)="openFilePicker()"><i>⇧</i><span><strong>Archivo local</strong><small>GeoJSON, JSON o KML</small></span></button>
+              <button type="button" (click)="showServiceForm()"><i>⌁</i><span><strong>Servicio de mapas</strong><small>ArcGIS REST, WMS o WFS</small></span></button>
+            </div>
+          }
+          <input #fileInput type="file" accept=".geojson,.json,.kml,application/geo+json,application/json" (change)="loadLocalFile($event)" hidden />
+        </div>
+
+        <div class="toc-list">
+          @for (layer of contentLayers(); track layer.id) {
+            <article class="toc-layer" [class.inactive]="layer.visible === false">
+              <label class="visibility-toggle" [attr.aria-label]="'Mostrar u ocultar ' + layer.title">
+                <input type="checkbox" [checked]="layer.visible !== false" (change)="toggleContentLayer(layer.id, $any($event.target).checked)" />
+                <span></span>
+              </label>
+              <span class="toc-symbol" [attr.data-source]="layer.sourceKind">▱</span>
+              <div class="toc-copy">
+                <strong>{{ layer.title }}</strong>
+                <small>{{ sourceLabel(layer) }} · {{ layer.type }}</small>
+              </div>
+              @if (layer.removable) {
+                <button type="button" class="remove-button" (click)="removeContentLayer(layer.id)" [attr.aria-label]="'Quitar ' + layer.title">×</button>
+              } @else {
+                <span class="locked" title="Capa protegida" aria-label="Capa protegida">◆</span>
+              }
+            </article>
+          } @empty {
+            <div class="empty-content"><span>▱</span><strong>No hay capas cargadas</strong><p>Añade un archivo o conecta un servicio.</p></div>
+          }
+        </div>
+      </section>
+    } @else {
+      <button type="button" class="toc-open-button" (click)="toggleToc()" aria-label="Abrir tabla de contenidos">☷ <span>Capas</span></button>
+    }
+  </div>
 
   @if (baseMaps().length) {
     <div class="basemap-control">
@@ -57,4 +108,33 @@
   }
 
   <div class="coordinates">ETRS89 · EPSG:3857</div>
+
+  @if (serviceFormOpen()) {
+    <div class="modal-backdrop" (click)="closeServiceForm()">
+      <section class="service-modal" role="dialog" aria-modal="true" aria-labelledby="service-title" (click)="$event.stopPropagation()">
+        <div class="modal-heading">
+          <div><span>Nueva conexión</span><h2 id="service-title">Añadir servicio de mapas</h2></div>
+          <button type="button" (click)="closeServiceForm()" aria-label="Cerrar formulario">×</button>
+        </div>
+        <form (submit)="addRemoteService($event)">
+          <label>Tipo de servicio
+            <select name="type" required>
+              <option value="wms">OGC WMS</option>
+              <option value="wfs">OGC WFS</option>
+              <option value="arcgis-feature">ArcGIS FeatureServer</option>
+              <option value="arcgis-tile">ArcGIS MapServer</option>
+            </select>
+          </label>
+          <label>Nombre visible<input name="title" type="text" placeholder="Ej. Parcelas catastrales" required /></label>
+          <label>URL del servicio<input name="url" type="url" placeholder="https://servidor/servicio" required /></label>
+          <label>Nombre de capa <small>Obligatorio para WMS y WFS</small><input name="layerName" type="text" placeholder="espacio:nombre_capa" /></label>
+          @if (serviceError()) { <p class="form-error" role="alert">{{ serviceError() }}</p> }
+          <div class="form-actions">
+            <button type="button" class="secondary" (click)="closeServiceForm()">Cancelar</button>
+            <button type="submit" class="primary">Añadir al mapa</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
 </main>

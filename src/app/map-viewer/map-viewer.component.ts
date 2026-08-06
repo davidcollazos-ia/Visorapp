@@ -2,9 +2,14 @@ import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, OnDestro
 import Map from 'ol/Map'
 import View from 'ol/View'
 import { defaults as defaultControls, ScaleLine } from 'ol/control'
+import GeoJSON from 'ol/format/GeoJSON'
+import KML from 'ol/format/KML'
+import VectorLayer from 'ol/layer/Vector'
 import { fromLonLat } from 'ol/proj'
+import VectorSource from 'ol/source/Vector'
+import { Circle, Fill, Stroke, Style } from 'ol/style'
 import { createMapLayer } from '../../map/layerFactory'
-import type { LayerDefinition, MapConfiguration } from '../../map/types'
+import type { ContentLayer, LayerDefinition, LayerType, MapConfiguration } from '../../map/types'
 
 @Component({
   selector: 'app-map-viewer',
@@ -15,11 +20,17 @@ import type { LayerDefinition, MapConfiguration } from '../../map/types'
 })
 export class MapViewerComponent implements AfterViewInit, OnDestroy {
   @ViewChild('mapTarget', { static: true }) private mapTarget!: ElementRef<HTMLDivElement>
+  @ViewChild('fileInput') private fileInput?: ElementRef<HTMLInputElement>
 
   protected readonly baseMaps = signal<LayerDefinition[]>([])
+  protected readonly contentLayers = signal<ContentLayer[]>([])
   protected readonly activeBaseMapId = signal('')
   protected readonly selectorOpen = signal(false)
+  protected readonly tocOpen = signal(true)
+  protected readonly addMenuOpen = signal(false)
+  protected readonly serviceFormOpen = signal(false)
   protected readonly configurationError = signal('')
+  protected readonly serviceError = signal('')
   private map?: Map
 
   async ngAfterViewInit(): Promise<void> {
@@ -29,42 +40,160 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
       const selectedId = configuration.baseMaps.some((item) => item.id === configuration.defaultBaseMapId)
         ? configuration.defaultBaseMapId
         : configuration.baseMaps[0].id
+      const configuredLayers = (configuration.layers ?? []).map((item) => ({
+        ...item,
+        removable: item.removable ?? false,
+        sourceKind: 'catalog' as const,
+      }))
 
       this.baseMaps.set(configuration.baseMaps)
+      this.contentLayers.set(configuredLayers)
       this.activeBaseMapId.set(selectedId)
+
+      const baseMapLayers = configuration.baseMaps.map((definition) => {
+        const layer = createMapLayer({ ...definition, visible: definition.id === selectedId })
+        layer.set('layerRole', 'base-map')
+        return layer
+      })
+      const thematicLayers = configuredLayers.map((definition) => {
+        const layer = createMapLayer(definition)
+        layer.set('layerRole', 'content')
+        return layer
+      })
       this.map = new Map({
         target: this.mapTarget.nativeElement,
-        layers: configuration.baseMaps.map((definition) => createMapLayer({
-          ...definition,
-          visible: definition.id === selectedId,
-        })),
+        layers: [...baseMapLayers, ...thematicLayers],
         controls: defaultControls().extend([new ScaleLine({ bar: true, text: true })]),
         view: new View({ center: fromLonLat([-3.7, 40.4]), zoom: 5.8, minZoom: 2 }),
       })
     } catch (error) {
       console.error('No se pudo iniciar el visor', error)
-      this.configurationError.set('No se ha podido cargar la configuración de mapas base.')
+      this.configurationError.set('No se ha podido cargar la configuración del visor.')
     }
   }
 
-  ngOnDestroy(): void {
-    this.map?.setTarget(undefined)
-  }
+  ngOnDestroy(): void { this.map?.setTarget(undefined) }
 
-  protected toggleSelector(): void {
-    this.selectorOpen.update((open) => !open)
-  }
+  protected toggleSelector(): void { this.selectorOpen.update((open) => !open) }
+  protected toggleToc(): void { this.tocOpen.update((open) => !open) }
+  protected toggleAddMenu(): void { this.addMenuOpen.update((open) => !open) }
 
   protected selectBaseMap(id: string): void {
     this.map?.getLayers().getArray().forEach((layer) => {
-      layer.setVisible(layer.get('catalogId') === id)
+      if (layer.get('layerRole') === 'base-map') layer.setVisible(layer.get('catalogId') === id)
     })
     this.activeBaseMapId.set(id)
     this.selectorOpen.set(false)
   }
 
+  protected toggleContentLayer(id: string, visible: boolean): void {
+    this.findMapLayer(id)?.setVisible(visible)
+    this.contentLayers.update((items) => items.map((item) => item.id === id ? { ...item, visible } : item))
+  }
+
+  protected removeContentLayer(id: string): void {
+    const definition = this.contentLayers().find((item) => item.id === id)
+    if (!definition?.removable || !this.map) return
+    const layer = this.findMapLayer(id)
+    if (layer) this.map.removeLayer(layer)
+    this.contentLayers.update((items) => items.filter((item) => item.id !== id))
+  }
+
+  protected openFilePicker(): void {
+    this.addMenuOpen.set(false)
+    this.fileInput?.nativeElement.click()
+  }
+
+  protected async loadLocalFile(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement
+    const file = input.files?.[0]
+    input.value = ''
+    if (!file || !this.map) return
+    try {
+      const extension = file.name.split('.').pop()?.toLowerCase()
+      const format = extension === 'kml' ? new KML({ extractStyles: true }) : new GeoJSON()
+      const fileType: LayerType = extension === 'kml' ? 'kml' : 'geojson'
+      const features = format.readFeatures(await file.text(), { featureProjection: this.map.getView().getProjection() })
+      if (!features.length) throw new Error('El archivo no contiene entidades geográficas')
+      const id = this.createId('file')
+      const layer = new VectorLayer({
+        source: new VectorSource({ features }),
+        style: new Style({
+          stroke: new Stroke({ color: '#d1495b', width: 2 }),
+          fill: new Fill({ color: 'rgba(209, 73, 91, .18)' }),
+          image: new Circle({ radius: 5, fill: new Fill({ color: '#d1495b' }), stroke: new Stroke({ color: '#fff', width: 1 }) }),
+        }),
+        properties: { catalogId: id, title: file.name, layerRole: 'content' },
+      })
+      this.map.addLayer(layer)
+      this.contentLayers.update((items) => [...items, {
+        id, title: file.name, type: fileType, visible: true, opacity: 1,
+        removable: true, sourceKind: 'file', group: 'Archivos locales',
+      }])
+    } catch (error) {
+      console.error('No se pudo cargar el archivo', error)
+      this.configurationError.set('El archivo debe ser GeoJSON, JSON o KML y contener geometrías válidas.')
+    }
+  }
+
+  protected showServiceForm(): void {
+    this.addMenuOpen.set(false)
+    this.serviceError.set('')
+    this.serviceFormOpen.set(true)
+  }
+
+  protected closeServiceForm(): void {
+    this.serviceFormOpen.set(false)
+    this.serviceError.set('')
+  }
+
+  protected addRemoteService(event: SubmitEvent): void {
+    event.preventDefault()
+    if (!this.map) return
+    const form = event.currentTarget as HTMLFormElement
+    const data = new FormData(form)
+    const type = String(data.get('type')) as LayerType
+    const title = String(data.get('title')).trim()
+    const url = String(data.get('url')).trim()
+    const layerName = String(data.get('layerName')).trim()
+    if (!title || !url || (['wms', 'wfs'].includes(type) && !layerName)) {
+      this.serviceError.set('Completa el nombre, la URL y, para WMS/WFS, el nombre de capa.')
+      return
+    }
+    try {
+      const definition: ContentLayer = {
+        id: this.createId('service'), title, type, url,
+        layerName: layerName || undefined, visible: true, opacity: 1,
+        removable: true, sourceKind: 'service', group: 'Servicios remotos',
+      }
+      const layer = createMapLayer(definition)
+      layer.set('layerRole', 'content')
+      this.map.addLayer(layer)
+      this.contentLayers.update((items) => [...items, definition])
+      form.reset()
+      this.closeServiceForm()
+    } catch (error) {
+      console.error('No se pudo añadir el servicio', error)
+      this.serviceError.set('La configuración del servicio no es válida.')
+    }
+  }
+
   protected activeBaseMapTitle(): string {
     return this.baseMaps().find((item) => item.id === this.activeBaseMapId())?.title ?? 'Mapa base'
+  }
+
+  protected sourceLabel(layer: ContentLayer): string {
+    if (layer.sourceKind === 'file') return 'Archivo local'
+    if (layer.sourceKind === 'service') return 'Servicio añadido'
+    return layer.group ?? 'Capa del catálogo'
+  }
+
+  private findMapLayer(id: string) {
+    return this.map?.getLayers().getArray().find((layer) => layer.get('catalogId') === id)
+  }
+
+  private createId(prefix: string): string {
+    return `${prefix}-${globalThis.crypto?.randomUUID?.() ?? Date.now()}`
   }
 
   private async loadConfiguration(): Promise<MapConfiguration> {
@@ -78,8 +207,8 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
       throw new Error('La configuración debe contener al menos un mapa base')
     }
     const ids = new Set<string>()
-    configuration.baseMaps.forEach((item) => {
-      if (!item.id || !item.title || !item.type) throw new Error('Cada mapa base necesita id, title y type')
+    ;[...configuration.baseMaps, ...(configuration.layers ?? [])].forEach((item) => {
+      if (!item.id || !item.title || !item.type) throw new Error('Cada capa necesita id, title y type')
       if (ids.has(item.id)) throw new Error(`El identificador ${item.id} está duplicado`)
       ids.add(item.id)
     })

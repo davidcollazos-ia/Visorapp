@@ -22,5 +22,18 @@
       "layerName": "IGNBaseTodo",
       "opacity": 1
     }
+  ],
+  "layers": [
+    {
+      "id": "ign-admin-boundaries",
+      "title": "Límites administrativos",
+      "type": "wms",
+      "url": "https://www.ign.es/wms-inspire/unidades-administrativas",
+      "layerName": "AU.AdministrativeBoundary",
+      "visible": true,
+      "opacity": 1,
+      "removable": false,
+      "group": "Información de referencia"
+    }
   ]
 }
