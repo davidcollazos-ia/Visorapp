@@ -1,6 +1,6 @@
 # Visorapp
 
-Base de un visor web interoperable construido con React, TypeScript, Vite y OpenLayers.
+Base de un visor web interoperable construido con Angular, TypeScript y OpenLayers.
 
 ## Capacidades iniciales
 
@@ -17,7 +17,7 @@ WMTS está contemplado en el modelo, pero necesita leer el documento `GetCapabil
 
 ```bash
 pnpm install
-pnpm dev
+pnpm start
 ```
 
 Compilación de producción:
@@ -47,7 +47,7 @@ Para ArcGIS FeatureServer, la URL debe terminar en el identificador numérico de
 
 - `src/config`: catálogo y configuración por entorno.
 - `src/map`: adaptadores de protocolos geoespaciales.
-- `src/components`: interfaz desacoplada del acceso a datos.
+- `src/app`: componentes standalone de Angular e interfaz del visor.
 - Futuro backend/BFF: secretos, autenticación, proxy CORS, catálogo persistente y auditoría.
 
 No guardes tokens de ArcGIS ni credenciales en el repositorio. Para servicios protegidos se debe usar un backend intermediario o un flujo OAuth adecuado.

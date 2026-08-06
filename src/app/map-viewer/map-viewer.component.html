@@ -1,0 +1,43 @@
+<main class="viewer" [ngClass]="{ 'sidebar-collapsed': !sidebarOpen() }">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">V</span>
+      <div><strong>Visor territorial</strong><small>Información geográfica</small></div>
+    </div>
+
+    <section class="layer-section">
+      <span class="section-label">Contenido del mapa</span>
+      <h2>Capas disponibles</h2>
+      <p>Selecciona la información que quieres visualizar.</p>
+
+      <div class="layer-list">
+        @for (layer of catalog; track layer.id) {
+          <label class="layer-card" [class.active]="activeLayers().has(layer.id)">
+            <input
+              type="checkbox"
+              [checked]="activeLayers().has(layer.id)"
+              (change)="toggleLayer(layer.id, $any($event.target).checked)"
+            />
+            <span class="layer-icon" aria-hidden="true">{{ layer.type === 'osm' ? '◇' : '▱' }}</span>
+            <span class="layer-copy">
+              <strong>{{ layer.title }}</strong>
+              <small>{{ layer.group }} · {{ layer.type }}</small>
+            </span>
+          </label>
+        }
+      </div>
+    </section>
+
+    <footer><span class="online-dot"></span> Catálogo conectado</footer>
+  </aside>
+
+  <section class="map-area">
+    <div #mapTarget class="map" aria-label="Mapa interactivo de España"></div>
+    <header class="map-header">
+      <button class="menu-button" type="button" (click)="toggleSidebar()" aria-label="Mostrar u ocultar panel de capas">☰</button>
+      <div><span>Infraestructura de datos espaciales</span><h1>Visor de mapas</h1></div>
+      <div class="service-status"><i></i> Servicios disponibles</div>
+    </header>
+    <div class="coordinates">ETRS89 · EPSG:3857</div>
+  </section>
+</main>
