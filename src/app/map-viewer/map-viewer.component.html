@@ -7,7 +7,13 @@
       <span>{{ applicationEyebrow() }}</span>
       <h1>{{ applicationTitle() }}</h1>
     </div>
-    <div class="service-status"><i></i> {{ statusText() }}</div>
+    <div class="header-actions">
+      <div class="service-status"><i></i> {{ statusText() }}</div>
+      <button type="button" class="editor-header-button" (click)="toggleEditor()" [attr.aria-expanded]="editorOpen()">
+        <span>Editor</span>
+        <strong>Configurar visor</strong>
+      </button>
+    </div>
   </header>
 
   @if (configurationError()) {
@@ -109,11 +115,6 @@
 
   <div class="coordinates">{{ projectionLabel() }}</div>
 
-  <button type="button" class="editor-open-button" (click)="toggleEditor()" [attr.aria-expanded]="editorOpen()">
-    <span>Configuración</span>
-    <strong>Editar JSON y CSS</strong>
-  </button>
-
   @if (editorOpen()) {
     <div class="editor-backdrop" (click)="toggleEditor()">
       <section class="editor-shell" role="dialog" aria-modal="true" aria-labelledby="editor-title" (click)="$event.stopPropagation()">
@@ -214,9 +215,11 @@
             <aside class="editor-preview">
               <h3>Vista previa</h3>
               <div class="preview-card preview-app">
-                <span>{{ configDraft()?.application.eyebrow }}</span>
-                <strong>{{ configDraft()?.application.title }}</strong>
-                <small>{{ configDraft()?.application.statusText }}</small>
+                @if (configDraft(); as config) {
+                  <span>{{ config.application.eyebrow }}</span>
+                  <strong>{{ config.application.title }}</strong>
+                  <small>{{ config.application.statusText }}</small>
+                }
               </div>
               <div class="preview-card preview-theme" [style.--preview-primary]="themeDraft()['--viewer-primary']" [style.--preview-surface]="themeDraft()['--viewer-surface']" [style.--preview-text]="themeDraft()['--viewer-text']">
                 <div class="preview-swatch"></div>
@@ -236,7 +239,7 @@
                   '--viewer-surface', '--viewer-surface-soft', '--viewer-surface-control', '--viewer-border',
                   '--viewer-map-background', '--viewer-danger', '--viewer-error', '--viewer-file', '--viewer-service'
                 ]; track entry) {
-                  <label>{{ entry }}<input [value]="themeDraft()[entry] ?? ''" (input)="updateThemeVar(entry, $any($event.target).value)" /></label>
+                  <label>{{ entry }}<input [value]="themeDraft()[entry]" (input)="updateThemeVar(entry, $any($event.target).value)" /></label>
                 }
               </fieldset>
             </form>

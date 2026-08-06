@@ -8,6 +8,10 @@
 .heading-copy h1 { margin: 2px 0 0; color: var(--viewer-text); font-size: 1.2rem; }
 .service-status { display: flex; align-items: center; gap: 9px; margin-left: auto; color: var(--viewer-text-secondary); font-size: .72rem; }
 .service-status i { width: 7px; height: 7px; border-radius: 50%; background: var(--viewer-success); box-shadow: 0 0 0 4px var(--viewer-success-ring); }
+.header-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.editor-header-button { display: grid; gap: 2px; padding: 9px 13px; border: 1px solid var(--viewer-primary-border); border-radius: 11px; color: var(--viewer-primary-strong); background: var(--viewer-primary-surface); box-shadow: 0 4px 14px var(--viewer-shadow-soft); cursor: pointer; text-align: left; }
+.editor-header-button span { font-size: .6rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.editor-header-button strong { font-size: .75rem; }
 .basemap-control { position: absolute; z-index: 3; right: 18px; bottom: 50px; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
 .basemap-trigger { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 260px; padding: 9px 12px; border: 1px solid var(--viewer-border-glass); border-radius: var(--viewer-radius-md); color: var(--viewer-text); background: var(--viewer-surface-glass); box-shadow: 0 7px 24px var(--viewer-shadow); cursor: pointer; text-align: left; backdrop-filter: blur(12px); }
 .basemap-trigger:hover, .basemap-trigger.open { border-color: var(--viewer-primary-border); }
@@ -87,9 +91,6 @@
 .form-actions button { padding: 9px 14px; border-radius: 8px; cursor: pointer; font-size: .72rem; font-weight: 700; }
 .form-actions .secondary { border: 1px solid var(--viewer-border); color: var(--viewer-text-secondary); background: var(--viewer-surface); }
 .form-actions .primary { border: 1px solid var(--viewer-primary); color: var(--viewer-surface); background: var(--viewer-primary); }
-.editor-open-button { position: absolute; z-index: 5; left: 18px; bottom: 18px; display: grid; gap: 2px; padding: 10px 14px; border: 1px solid var(--viewer-border-glass); border-radius: 12px; color: var(--viewer-text); background: var(--viewer-surface-glass); box-shadow: 0 8px 22px var(--viewer-shadow); cursor: pointer; text-align: left; backdrop-filter: blur(12px); }
-.editor-open-button span { color: var(--viewer-primary); font-size: .62rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-.editor-open-button strong { font-size: .78rem; }
 .editor-backdrop { position: absolute; z-index: 11; inset: 0; display: grid; place-items: center; padding: 18px; background: var(--viewer-backdrop); backdrop-filter: blur(4px); }
 .editor-shell { width: min(1180px, 100%); max-height: min(90vh, 980px); border: 1px solid var(--viewer-border-glass); border-radius: 18px; background: var(--viewer-surface-glass-strong); box-shadow: 0 24px 70px var(--viewer-shadow); overflow: hidden; }
 .editor-header { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 18px 20px 14px; border-bottom: 1px solid var(--viewer-border); }
@@ -125,5 +126,5 @@
 .preview-bars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .preview-bars span { height: 46px; border-radius: 12px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); }
 .theme-grid .config-form { max-height: calc(90vh - 126px); overflow: auto; padding-right: 4px; }
-@media (max-width: 620px) { .map-header { top: 10px; left: 10px; right: 10px; } .service-status { display: none; } .toc-container { top: 88px; left: 10px; } .toc-panel { width: calc(100vw - 20px); max-height: calc(100vh - 176px); } .basemap-control { right: 10px; bottom: 48px; } .basemap-panel { width: calc(100vw - 20px); } .basemap-grid { grid-template-columns: 1fr; } .basemap-trigger { width: min(260px, calc(100vw - 20px)); } .coordinates { right: 10px; } }
+@media (max-width: 620px) { .map-header { top: 10px; left: 10px; right: 10px; gap: 8px; } .service-status { display: none; } .header-actions { margin-left: auto; } .editor-header-button { padding: 8px 10px; } .toc-container { top: 88px; left: 10px; } .toc-panel { width: calc(100vw - 20px); max-height: calc(100vh - 176px); } .basemap-control { right: 10px; bottom: 48px; } .basemap-panel { width: calc(100vw - 20px); } .basemap-grid { grid-template-columns: 1fr; } .basemap-trigger { width: min(260px, calc(100vw - 20px)); } .coordinates { right: 10px; } }
 @media (max-width: 980px) { .editor-grid { grid-template-columns: 1fr; } .editor-shell { max-height: 92vh; } }
