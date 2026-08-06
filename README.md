@@ -8,7 +8,7 @@ Base de un visor web interoperable construido con Angular, TypeScript y OpenLaye
 - ArcGIS REST `FeatureServer`/`MapServer` mediante consultas espaciales.
 - ArcGIS REST de teselas (`arcgis-tile`).
 - OGC WMS y WFS.
-- Catálogo declarativo y tipado en `src/config/layers.ts`.
+- Catálogo de mapas base cargado en tiempo de ejecución desde `public/config/map-config.json`.
 - Diseño responsive preparado para ampliar el panel de capas.
 
 WMTS está contemplado en el modelo, pero necesita leer el documento `GetCapabilities` de cada servicio para construir su matriz de teselas; se incorporará cuando se disponga del primer servicio real.
@@ -28,16 +28,16 @@ pnpm build
 
 ## Añadir una capa
 
-Edita `src/config/layers.ts`. Ejemplo WMS:
+Edita `public/config/map-config.json`. Para añadir más opciones al selector no es necesario modificar el código Angular. Ejemplo WMS:
 
-```ts
+```json
 {
-  id: 'mi-capa',
-  title: 'Mi capa',
-  type: 'wms',
-  url: 'https://servidor/geoserver/wms',
-  layerName: 'espacio:nombre',
-  visible: true,
+  "id": "mi-mapa",
+  "title": "Mi mapa base",
+  "type": "wms",
+  "url": "https://servidor/geoserver/wms",
+  "layerName": "espacio:nombre",
+  "opacity": 1
 }
 ```
 
@@ -45,7 +45,7 @@ Para ArcGIS FeatureServer, la URL debe terminar en el identificador numérico de
 
 ## Arquitectura prevista
 
-- `src/config`: catálogo y configuración por entorno.
+- `public/config`: configuración editable que se carga al iniciar el visor.
 - `src/map`: adaptadores de protocolos geoespaciales.
 - `src/app`: componentes standalone de Angular e interfaz del visor.
 - Futuro backend/BFF: secretos, autenticación, proxy CORS, catálogo persistente y auditoría.

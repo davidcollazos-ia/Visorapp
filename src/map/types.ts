@@ -10,3 +10,8 @@ export interface LayerDefinition {
   opacity?: number
   group?: string
 }
+
+export interface MapConfiguration {
+  defaultBaseMapId: string
+  baseMaps: LayerDefinition[]
+}

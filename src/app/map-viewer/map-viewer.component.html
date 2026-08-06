@@ -1,43 +1,60 @@
-<main class="viewer" [ngClass]="{ 'sidebar-collapsed': !sidebarOpen() }">
-  <aside class="sidebar">
-    <div class="brand">
-      <span class="brand-mark" aria-hidden="true">V</span>
-      <div><strong>Visor territorial</strong><small>Información geográfica</small></div>
+<main class="viewer">
+  <div #mapTarget class="map" aria-label="Mapa interactivo de España"></div>
+
+  <header class="map-header">
+    <div class="brand-mark" aria-hidden="true">V</div>
+    <div class="heading-copy">
+      <span>Infraestructura de datos espaciales</span>
+      <h1>Visor territorial</h1>
     </div>
+    <div class="service-status"><i></i> Servicios disponibles</div>
+  </header>
 
-    <section class="layer-section">
-      <span class="section-label">Contenido del mapa</span>
-      <h2>Capas disponibles</h2>
-      <p>Selecciona la información que quieres visualizar.</p>
+  @if (configurationError()) {
+    <div class="config-error" role="alert">{{ configurationError() }}</div>
+  }
 
-      <div class="layer-list">
-        @for (layer of catalog; track layer.id) {
-          <label class="layer-card" [class.active]="activeLayers().has(layer.id)">
-            <input
-              type="checkbox"
-              [checked]="activeLayers().has(layer.id)"
-              (change)="toggleLayer(layer.id, $any($event.target).checked)"
-            />
-            <span class="layer-icon" aria-hidden="true">{{ layer.type === 'osm' ? '◇' : '▱' }}</span>
-            <span class="layer-copy">
-              <strong>{{ layer.title }}</strong>
-              <small>{{ layer.group }} · {{ layer.type }}</small>
-            </span>
-          </label>
-        }
-      </div>
-    </section>
+  @if (baseMaps().length) {
+    <div class="basemap-control">
+      @if (selectorOpen()) {
+        <section class="basemap-panel" aria-label="Mapas base disponibles">
+          <div class="panel-heading">
+            <div><span>Visualización</span><h2>Seleccionar mapa base</h2></div>
+            <button type="button" (click)="toggleSelector()" aria-label="Cerrar selector">×</button>
+          </div>
+          <div class="basemap-grid" role="radiogroup" aria-label="Mapa base activo">
+            @for (baseMap of baseMaps(); track baseMap.id) {
+              <button
+                type="button"
+                class="basemap-option"
+                [class.active]="activeBaseMapId() === baseMap.id"
+                role="radio"
+                [attr.aria-checked]="activeBaseMapId() === baseMap.id"
+                (click)="selectBaseMap(baseMap.id)"
+              >
+                <span class="map-preview" [attr.data-map-type]="baseMap.type"><i></i></span>
+                <span class="option-copy"><strong>{{ baseMap.title }}</strong><small>{{ baseMap.type }}</small></span>
+                @if (activeBaseMapId() === baseMap.id) { <span class="selected-mark">✓</span> }
+              </button>
+            }
+          </div>
+        </section>
+      }
 
-    <footer><span class="online-dot"></span> Catálogo conectado</footer>
-  </aside>
+      <button
+        type="button"
+        class="basemap-trigger"
+        [class.open]="selectorOpen()"
+        (click)="toggleSelector()"
+        aria-label="Elegir mapa base"
+        [attr.aria-expanded]="selectorOpen()"
+      >
+        <span class="trigger-icon">▦</span>
+        <span><small>Mapa base</small><strong>{{ activeBaseMapTitle() }}</strong></span>
+        <span class="chevron">⌃</span>
+      </button>
+    </div>
+  }
 
-  <section class="map-area">
-    <div #mapTarget class="map" aria-label="Mapa interactivo de España"></div>
-    <header class="map-header">
-      <button class="menu-button" type="button" (click)="toggleSidebar()" aria-label="Mostrar u ocultar panel de capas">☰</button>
-      <div><span>Infraestructura de datos espaciales</span><h1>Visor de mapas</h1></div>
-      <div class="service-status"><i></i> Servicios disponibles</div>
-    </header>
-    <div class="coordinates">ETRS89 · EPSG:3857</div>
-  </section>
+  <div class="coordinates">ETRS89 · EPSG:3857</div>
 </main>
