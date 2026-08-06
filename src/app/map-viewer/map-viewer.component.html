@@ -109,6 +109,156 @@
 
   <div class="coordinates">{{ projectionLabel() }}</div>
 
+  <button type="button" class="editor-open-button" (click)="toggleEditor()" [attr.aria-expanded]="editorOpen()">
+    <span>Configuración</span>
+    <strong>Editar JSON y CSS</strong>
+  </button>
+
+  @if (editorOpen()) {
+    <div class="editor-backdrop" (click)="toggleEditor()">
+      <section class="editor-shell" role="dialog" aria-modal="true" aria-labelledby="editor-title" (click)="$event.stopPropagation()">
+        <header class="editor-header">
+          <div>
+            <span>Editor de configuración</span>
+            <h2 id="editor-title">Editar los ficheros del visor</h2>
+          </div>
+          <div class="editor-actions">
+            <button type="button" class="secondary" (click)="exportConfig()">Exportar JSON</button>
+            <button type="button" class="secondary" (click)="exportTheme()">Exportar CSS</button>
+            <button type="button" class="secondary" (click)="toggleEditor()">Cerrar</button>
+          </div>
+        </header>
+
+        <nav class="editor-tabs" aria-label="Secciones del editor">
+          <button type="button" [class.active]="editorTab() === 'config'" (click)="setEditorTab('config')">Mapa y capas</button>
+          <button type="button" [class.active]="editorTab() === 'theme'" (click)="setEditorTab('theme')">Tema CSS</button>
+        </nav>
+
+        @if (editorTab() === 'config') {
+          <section class="editor-grid">
+            <form class="config-form" (submit)="$event.preventDefault(); updateConfig()">
+              @if (configDraft(); as config) {
+              <fieldset>
+                  <legend>Aplicación</legend>
+                  <label>Título<input [value]="config.application.title" (input)="config.application.title = $any($event.target).value" /></label>
+                  <label>Eyebrow<input [value]="config.application.eyebrow" (input)="config.application.eyebrow = $any($event.target).value" /></label>
+                  <label>Estado<input [value]="config.application.statusText" (input)="config.application.statusText = $any($event.target).value" /></label>
+                </fieldset>
+
+                <fieldset>
+                  <legend>Mapa</legend>
+                  <label>Centro lon<input [value]="config.map.center[0]" (input)="config.map.center[0] = $any($event.target).valueAsNumber" type="number" step="0.0001" /></label>
+                  <label>Centro lat<input [value]="config.map.center[1]" (input)="config.map.center[1] = $any($event.target).valueAsNumber" type="number" step="0.0001" /></label>
+                  <label>Zoom<input [value]="config.map.zoom" (input)="config.map.zoom = $any($event.target).valueAsNumber" type="number" step="0.1" /></label>
+                  <label>Zoom mínimo<input [value]="config.map.minZoom" (input)="config.map.minZoom = $any($event.target).valueAsNumber" type="number" step="0.1" /></label>
+                  <label>Texto proyección<input [value]="config.map.projectionLabel" (input)="config.map.projectionLabel = $any($event.target).value" /></label>
+                </fieldset>
+
+                <fieldset>
+                  <legend>Mapas base</legend>
+                  <button type="button" class="inline-action" (click)="addBaseMap()">Añadir mapa base</button>
+                  <div class="collection">
+                    @for (baseMap of config.baseMaps; track baseMap.id; let i = $index) {
+                      <article class="collection-card">
+                        <div class="collection-head">
+                          <strong>Base {{ i + 1 }}</strong>
+                          <button type="button" class="danger" (click)="removeBaseMap(i)">Quitar</button>
+                        </div>
+                        <label>Id<input [value]="baseMap.id" (input)="baseMap.id = $any($event.target).value" /></label>
+                        <label>Título<input [value]="baseMap.title" (input)="baseMap.title = $any($event.target).value" /></label>
+                        <label>Tipo
+                          <select [value]="baseMap.type" (change)="baseMap.type = $any($event.target).value">
+                            <option value="osm">osm</option>
+                            <option value="arcgis-tile">arcgis-tile</option>
+                            <option value="wms">wms</option>
+                            <option value="arcgis-feature">arcgis-feature</option>
+                            <option value="wfs">wfs</option>
+                          </select>
+                        </label>
+                        <label>URL<input [value]="baseMap.url ?? ''" (input)="baseMap.url = $any($event.target).value" /></label>
+                        <label>Capa<input [value]="baseMap.layerName ?? ''" (input)="baseMap.layerName = $any($event.target).value" /></label>
+                        <label>Opacidad<input [value]="baseMap.opacity ?? 1" (input)="baseMap.opacity = $any($event.target).valueAsNumber" type="number" step="0.1" min="0" max="1" /></label>
+                      </article>
+                    }
+                  </div>
+                </fieldset>
+
+                <fieldset>
+                  <legend>Capas</legend>
+                  <button type="button" class="inline-action" (click)="addLayer()">Añadir capa</button>
+                  <div class="collection">
+                    @for (layer of config.layers ?? []; track layer.id; let i = $index) {
+                      <article class="collection-card">
+                        <div class="collection-head">
+                          <strong>Capa {{ i + 1 }}</strong>
+                          <button type="button" class="danger" (click)="removeLayer(i)">Quitar</button>
+                        </div>
+                        <label>Id<input [value]="layer.id" (input)="layer.id = $any($event.target).value" /></label>
+                        <label>Título<input [value]="layer.title" (input)="layer.title = $any($event.target).value" /></label>
+                        <label>Tipo<input [value]="layer.type" (input)="layer.type = $any($event.target).value" /></label>
+                        <label>URL<input [value]="layer.url ?? ''" (input)="layer.url = $any($event.target).value" /></label>
+                        <label>Capa<input [value]="layer.layerName ?? ''" (input)="layer.layerName = $any($event.target).value" /></label>
+                        <label>Grupo<input [value]="layer.group ?? ''" (input)="layer.group = $any($event.target).value" /></label>
+                      </article>
+                    }
+                  </div>
+                </fieldset>
+              }
+
+              <div class="editor-status">{{ editorStatus() }}</div>
+            </form>
+
+            <aside class="editor-preview">
+              <h3>Vista previa</h3>
+              <div class="preview-card preview-app">
+                <span>{{ configDraft()?.application.eyebrow }}</span>
+                <strong>{{ configDraft()?.application.title }}</strong>
+                <small>{{ configDraft()?.application.statusText }}</small>
+              </div>
+              <div class="preview-card preview-theme" [style.--preview-primary]="themeDraft()['--viewer-primary']" [style.--preview-surface]="themeDraft()['--viewer-surface']" [style.--preview-text]="themeDraft()['--viewer-text']">
+                <div class="preview-swatch"></div>
+                <strong>Resultado visual</strong>
+                <small>El panel cambia con los valores del tema.</small>
+              </div>
+            </aside>
+          </section>
+        } @else {
+          <section class="editor-grid theme-grid">
+            <form class="config-form">
+              <fieldset>
+                <legend>Colores base</legend>
+                @for (entry of [
+                  '--viewer-primary', '--viewer-primary-strong', '--viewer-primary-light', '--viewer-primary-surface',
+                  '--viewer-primary-border', '--viewer-text', '--viewer-text-secondary', '--viewer-muted',
+                  '--viewer-surface', '--viewer-surface-soft', '--viewer-surface-control', '--viewer-border',
+                  '--viewer-map-background', '--viewer-danger', '--viewer-error', '--viewer-file', '--viewer-service'
+                ]; track entry) {
+                  <label>{{ entry }}<input [value]="themeDraft()[entry] ?? ''" (input)="updateThemeVar(entry, $any($event.target).value)" /></label>
+                }
+              </fieldset>
+            </form>
+            <aside class="editor-preview">
+              <h3>Previsualización CSS</h3>
+              <div class="preview-card preview-theme" [style.--preview-primary]="themeDraft()['--viewer-primary']" [style.--preview-surface]="themeDraft()['--viewer-surface']" [style.--preview-text]="themeDraft()['--viewer-text']">
+                <div class="preview-toolbar">
+                  <span></span><span></span><span></span>
+                </div>
+                <strong>Panel de ejemplo</strong>
+                <small>Sirve para probar contraste, bordes y fondo antes de exportar.</small>
+              </div>
+              <div class="preview-bars">
+                <span [style.background]="themeDraft()['--viewer-primary']"></span>
+                <span [style.background]="themeDraft()['--viewer-primary-strong']"></span>
+                <span [style.background]="themeDraft()['--viewer-danger']"></span>
+                <span [style.background]="themeDraft()['--viewer-service']"></span>
+              </div>
+            </aside>
+          </section>
+        }
+      </section>
+    </div>
+  }
+
   @if (serviceFormOpen()) {
     <div class="modal-backdrop" (click)="closeServiceForm()">
       <section class="service-modal" role="dialog" aria-modal="true" aria-labelledby="service-title" (click)="$event.stopPropagation()">

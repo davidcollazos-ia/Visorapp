@@ -31,6 +31,11 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
   protected readonly serviceFormOpen = signal(false)
   protected readonly configurationError = signal('')
   protected readonly serviceError = signal('')
+  protected readonly editorOpen = signal(false)
+  protected readonly editorTab = signal<'config' | 'theme'>('config')
+  protected readonly configDraft = signal<MapConfiguration | null>(null)
+  protected readonly themeDraft = signal<Record<string, string>>({})
+  protected readonly editorStatus = signal('')
   protected readonly applicationTitle = signal('')
   protected readonly applicationEyebrow = signal('')
   protected readonly statusText = signal('')
@@ -54,6 +59,8 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
 
       this.baseMaps.set(configuration.baseMaps)
       this.contentLayers.set(configuredLayers)
+      this.configDraft.set(structuredClone(configuration))
+      this.themeDraft.set(this.parseThemeVars(await this.loadThemeCss()))
       this.activeBaseMapId.set(selectedId)
       this.applicationTitle.set(configuration.application.title)
       document.title = configuration.application.title
@@ -92,6 +99,83 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
   protected toggleSelector(): void { this.selectorOpen.update((open) => !open) }
   protected toggleToc(): void { this.tocOpen.update((open) => !open) }
   protected toggleAddMenu(): void { this.addMenuOpen.update((open) => !open) }
+  protected toggleEditor(): void { this.editorOpen.update((open) => !open) }
+  protected setEditorTab(tab: 'config' | 'theme'): void { this.editorTab.set(tab) }
+
+  protected updateConfig(): void {
+    const draft = this.configDraft()
+    if (!draft) return
+    this.baseMaps.set(draft.baseMaps)
+    this.contentLayers.set((draft.layers ?? []).map((item) => ({
+      ...item,
+      removable: item.removable ?? false,
+      sourceKind: 'catalog' as const,
+    })))
+    this.editorStatus.set('Configuración actualizada en memoria. Puedes exportar el JSON o seguir ajustando.')
+  }
+
+  protected updateThemeVar(name: string, value: string): void {
+    this.themeDraft.update((current) => ({ ...current, [name]: value }))
+  }
+
+  protected addBaseMap(): void {
+    this.configDraft.update((draft) => {
+      if (!draft) return draft
+      return {
+        ...draft,
+        baseMaps: [
+          ...draft.baseMaps,
+          { id: `base-${draft.baseMaps.length + 1}`, title: 'Nuevo mapa base', type: 'osm', opacity: 1 },
+        ],
+      }
+    })
+  }
+
+  protected removeBaseMap(index: number): void {
+    this.configDraft.update((draft) => {
+      if (!draft) return draft
+      return { ...draft, baseMaps: draft.baseMaps.filter((_, itemIndex) => itemIndex !== index) }
+    })
+  }
+
+  protected addLayer(): void {
+    this.configDraft.update((draft) => {
+      if (!draft) return draft
+      return {
+        ...draft,
+        layers: [
+          ...(draft.layers ?? []),
+          {
+            id: `layer-${(draft.layers?.length ?? 0) + 1}`,
+            title: 'Nueva capa',
+            type: 'wms',
+            url: '',
+            layerName: '',
+            visible: true,
+            opacity: 1,
+            removable: true,
+          },
+        ],
+      }
+    })
+  }
+
+  protected removeLayer(index: number): void {
+    this.configDraft.update((draft) => {
+      if (!draft) return draft
+      return { ...draft, layers: (draft.layers ?? []).filter((_, itemIndex) => itemIndex !== index) }
+    })
+  }
+
+  protected exportConfig(): void {
+    const draft = this.configDraft()
+    if (!draft) return
+    this.downloadText('map-config.json', JSON.stringify(draft, null, 2), 'application/json')
+  }
+
+  protected exportTheme(): void {
+    this.downloadText('theme.css', this.buildThemeCss(this.themeDraft()), 'text/css')
+  }
 
   protected selectBaseMap(id: string): void {
     this.map?.getLayers().getArray().forEach((layer) => {
@@ -220,6 +304,35 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
     const response = await fetch('./config/map-config.json', { cache: 'no-store' })
     if (!response.ok) throw new Error(`La configuración respondió ${response.status}`)
     return response.json() as Promise<MapConfiguration>
+  }
+
+  private async loadThemeCss(): Promise<string> {
+    const response = await fetch('./config/theme.css', { cache: 'no-store' })
+    if (!response.ok) throw new Error(`El tema respondió ${response.status}`)
+    return response.text()
+  }
+
+  private parseThemeVars(cssText: string): Record<string, string> {
+    const vars: Record<string, string> = {}
+    for (const match of cssText.matchAll(/(--viewer-[\w-]+):\s*([^;]+);/g)) {
+      vars[match[1]] = match[2].trim()
+    }
+    return vars
+  }
+
+  private buildThemeCss(vars: Record<string, string>): string {
+    const ordered = Object.entries(vars).sort(([a], [b]) => a.localeCompare(b))
+    return `:root {\n${ordered.map(([key, value]) => `  ${key}: ${value};`).join('\n')}\n}\n`
+  }
+
+  private downloadText(filename: string, text: string, type: string): void {
+    const blob = new Blob([text], { type })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = filename
+    anchor.click()
+    URL.revokeObjectURL(url)
   }
 
   private validateConfiguration(configuration: MapConfiguration): void {
