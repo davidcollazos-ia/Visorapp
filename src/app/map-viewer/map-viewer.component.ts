@@ -4,9 +4,12 @@ import View from 'ol/View'
 import { defaults as defaultControls, ScaleLine } from 'ol/control'
 import GeoJSON from 'ol/format/GeoJSON'
 import KML from 'ol/format/KML'
+import TileLayer from 'ol/layer/Tile'
 import VectorLayer from 'ol/layer/Vector'
+import type { Coordinate } from 'ol/coordinate'
 import { fromLonLat } from 'ol/proj'
 import VectorSource from 'ol/source/Vector'
+import TileWMS from 'ol/source/TileWMS'
 import { Circle, Fill, Stroke, Style } from 'ol/style'
 import { createMapLayer } from '../../map/layerFactory'
 import Feature from 'ol/Feature'
@@ -38,6 +41,9 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
   protected readonly geocodingColumn = signal('')
   protected readonly geocodingError = signal('')
   protected readonly geocodingBusy = signal(false)
+  protected readonly featureInfoOpen = signal(false)
+  protected readonly featureInfoTitle = signal('')
+  protected readonly featureInfoBody = signal('')
   protected readonly configurationError = signal('')
   protected readonly serviceError = signal('')
   protected readonly editorOpen = signal(false)
@@ -67,6 +73,7 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
       const savedConfiguration = this.configDraft()
       const activeConfiguration = savedConfiguration ?? configuration
       this.applyConfiguration(activeConfiguration)
+      this.attachFeatureInfoHandlers()
     } catch (error) {
       console.error('No se pudo iniciar el visor', error)
       this.configurationError.set('No se ha podido cargar la configuración del visor.')
@@ -80,6 +87,7 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
   protected toggleAddMenu(): void { this.addMenuOpen.update((open) => !open) }
   protected toggleEditor(): void { this.editorOpen.update((open) => !open) }
   protected setEditorTab(tab: 'config' | 'theme'): void { this.editorTab.set(tab) }
+  protected closeFeatureInfo(): void { this.featureInfoOpen.set(false) }
 
   protected updateConfig(): void {
     const draft = this.configDraft()
@@ -576,6 +584,65 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
         minZoom: configuration.map.minZoom,
       }),
     })
+  }
+
+  private attachFeatureInfoHandlers(): void {
+    if (!this.map) return
+    this.map.on('singleclick', (event) => {
+      void this.handleFeatureInfo(event.coordinate)
+    })
+  }
+
+  private async handleFeatureInfo(coordinate: Coordinate): Promise<void> {
+    if (!this.map) return
+    const info = await this.getFeatureInfoAtCoordinate(coordinate)
+    if (!info) {
+      this.featureInfoOpen.set(false)
+      return
+    }
+    this.featureInfoTitle.set(info.title)
+    this.featureInfoBody.set(info.body)
+    this.featureInfoOpen.set(true)
+  }
+
+  private async getFeatureInfoAtCoordinate(coordinate: Coordinate): Promise<{ title: string; body: string } | null> {
+    if (!this.map) return null
+    const view = this.map.getView()
+    const projection = view.getProjection()
+    const resolution = view.getResolution()
+    if (!resolution) return null
+    const candidates: Promise<{ title: string; body: string } | null>[] = []
+    this.map.getLayers().getArray().forEach((layer) => {
+      if (layer.get('layerRole') !== 'content' || !layer.getVisible()) return
+      if (!(layer instanceof TileLayer)) return
+      const source = layer.getSource()
+      if (!(source instanceof TileWMS)) return
+      const url = source.getFeatureInfoUrl(coordinate, resolution, projection, {
+        INFO_FORMAT: 'application/json',
+        FEATURE_COUNT: 5,
+      })
+      if (!url) return
+      candidates.push(this.fetchFeatureInfo(url, layer.get('title') ?? layer.get('catalogId') ?? 'Capa WMS'))
+    })
+    for (const candidate of candidates) {
+      const info = await candidate
+      if (info) return info
+    }
+    return null
+  }
+
+  private async fetchFeatureInfo(url: string, title: string): Promise<{ title: string; body: string } | null> {
+    const response = await fetch(url)
+    if (!response.ok) return null
+    const json = await response.json() as { features?: Array<{ properties?: Record<string, unknown> }> }
+    const feature = json.features?.[0]
+    const properties = feature?.properties
+    if (!properties || !Object.keys(properties).length) return null
+    const body = Object.entries(properties)
+      .slice(0, 8)
+      .map(([key, value]) => `${key}: ${String(value)}`)
+      .join('\n')
+    return { title, body }
   }
 
   private applySavedDrafts(): void {

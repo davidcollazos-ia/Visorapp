@@ -116,6 +116,19 @@
 
   <div class="coordinates">{{ projectionLabel() }}</div>
 
+  @if (featureInfoOpen()) {
+    <section class="feature-info" aria-label="Información de la capa" role="status">
+      <div class="feature-info-head">
+        <div>
+          <span>GetFeatureInfo</span>
+          <strong>{{ featureInfoTitle() }}</strong>
+        </div>
+        <button type="button" (click)="closeFeatureInfo()" aria-label="Cerrar información">×</button>
+      </div>
+      <pre>{{ featureInfoBody() }}</pre>
+    </section>
+  }
+
   @if (editorOpen()) {
     <div class="editor-backdrop" (click)="toggleEditor()">
       <section class="editor-shell" role="dialog" aria-modal="true" aria-labelledby="editor-title" (click)="$event.stopPropagation()">

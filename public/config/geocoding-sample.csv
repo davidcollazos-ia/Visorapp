@@ -1,0 +1,11 @@
+id,direccion,municipio,provincia,tipo_precision
+1,"Calle de Alcalá 45, Madrid",Madrid,Madrid,precisa
+2,"Gran Vía 28, Madrid",Madrid,Madrid,precisa
+3,"Plaza del Ayuntamiento 1, Valencia",Valencia,Valencia,precisa
+4,"Avenida Diagonal, Barcelona",Barcelona,Barcelona,difusa
+5,"Cerca de la estación de tren de Sevilla",Sevilla,Sevilla,difusa
+6,"Parque central",Zaragoza,Zaragoza,difusa
+7,"Camino viejo",Toledo,Toledo,difusa
+8,"Calle Mayor 12, Bilbao",Bilbao,Bizkaia,precisa
+9,"Zona puerto",A Coruña,A Coruña,difusa
+10,"Paseo del Prado 5, Madrid",Madrid,Madrid,precisa

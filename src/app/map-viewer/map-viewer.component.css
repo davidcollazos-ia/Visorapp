@@ -38,6 +38,12 @@
 .option-copy small { margin-top: 4px; color: var(--viewer-muted); font-size: .6rem; letter-spacing: .05em; text-transform: uppercase; }
 .selected-mark { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: var(--viewer-surface); background: var(--viewer-primary); font-size: .7rem; }
 .coordinates { position: absolute; z-index: 2; right: 18px; bottom: 15px; padding: 7px 10px; border-radius: 6px; color: var(--viewer-text-secondary); background: var(--viewer-surface-glass); font-size: .65rem; box-shadow: 0 3px 12px var(--viewer-shadow-soft); }
+.feature-info { position: absolute; z-index: 6; left: 18px; bottom: 18px; width: min(360px, calc(100vw - 36px)); border: 1px solid var(--viewer-border-glass); border-radius: 14px; background: var(--viewer-surface-glass-strong); box-shadow: 0 14px 34px var(--viewer-shadow); backdrop-filter: blur(16px); overflow: hidden; }
+.feature-info-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 14px 10px; border-bottom: 1px solid var(--viewer-border); }
+.feature-info-head span { color: var(--viewer-primary); font-size: .62rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.feature-info-head strong { display: block; margin-top: 3px; color: var(--viewer-text); font-size: .8rem; }
+.feature-info-head button { width: 28px; height: 28px; border: 0; border-radius: 7px; color: var(--viewer-text-secondary); background: var(--viewer-surface-control); cursor: pointer; font-size: 1.1rem; }
+.feature-info pre { margin: 0; padding: 12px 14px 14px; color: var(--viewer-text-secondary); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .68rem; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
 .config-error { position: absolute; z-index: 6; top: 94px; left: 50%; display: flex; align-items: center; gap: 12px; transform: translateX(-50%); padding: 12px 16px; border-radius: 8px; color: var(--viewer-error); background: var(--viewer-error-surface); box-shadow: 0 6px 20px var(--viewer-shadow-soft); font-size: .8rem; }
 .config-error button { border: 0; color: inherit; background: transparent; cursor: pointer; font-size: 1.1rem; }
 .toc-container { position: absolute; z-index: 4; top: 100px; left: 18px; }
@@ -46,10 +52,10 @@
 .toc-heading span, .modal-heading span { color: var(--viewer-primary); font-size: .62rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
 .toc-heading h2, .modal-heading h2 { margin: 3px 0 0; color: var(--viewer-text); font-size: 1rem; }
 .icon-button, .modal-heading button { width: 30px; height: 30px; border: 0; border-radius: 7px; color: var(--viewer-text-secondary); background: var(--viewer-surface-control); cursor: pointer; font-size: 1.2rem; }
-.toc-toolbar { position: relative; display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: var(--viewer-surface-soft); }
+.toc-toolbar { position: relative; display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: var(--viewer-surface-soft); overflow: visible; }
 .toc-toolbar > p { margin: 0; color: var(--viewer-muted); font-size: .68rem; }
 .add-button { padding: 7px 10px; border: 0; border-radius: 8px; color: var(--viewer-surface); background: var(--viewer-primary); cursor: pointer; font-size: .7rem; font-weight: 700; }
-.add-menu { position: absolute; z-index: 2; top: 49px; right: 12px; width: 235px; padding: 6px; border: 1px solid var(--viewer-border); border-radius: 11px; background: var(--viewer-surface); box-shadow: 0 9px 26px var(--viewer-shadow); }
+.add-menu { position: absolute; z-index: 12; right: 12px; bottom: calc(100% + 8px); width: 270px; padding: 6px; border: 1px solid var(--viewer-border); border-radius: 11px; background: var(--viewer-surface); box-shadow: 0 9px 26px var(--viewer-shadow); max-height: 280px; overflow-y: auto; }
 .add-menu button { display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: 9px; width: 100%; padding: 9px; border: 0; border-radius: 8px; color: var(--viewer-text); background: transparent; cursor: pointer; text-align: left; }
 .add-menu button:hover { background: var(--viewer-primary-surface); }
 .add-menu i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; color: var(--viewer-primary); background: var(--viewer-primary-light); font-style: normal; font-size: 1rem; }
@@ -57,6 +63,7 @@
 .add-menu strong { font-size: .72rem; }
 .add-menu small { margin-top: 2px; color: var(--viewer-muted); font-size: .62rem; }
 .add-menu button:last-child i { color: var(--viewer-service); background: var(--viewer-service-surface); }
+.toc-panel { overflow: visible; }
 .toc-list { display: flex; flex-direction: column; gap: 7px; padding: 12px; overflow-y: auto; }
 .toc-layer { display: grid; grid-template-columns: 30px 34px minmax(0,1fr) 24px; align-items: center; gap: 8px; min-height: 58px; padding: 9px 8px; border: 1px solid var(--viewer-border); border-radius: 10px; background: var(--viewer-surface); transition: opacity .18s; }
 .toc-layer.inactive { opacity: .58; }
@@ -129,5 +136,5 @@
 .preview-bars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .preview-bars span { height: 46px; border-radius: 12px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); }
 .theme-grid .config-form { max-height: calc(90vh - 126px); overflow: auto; padding-right: 4px; }
-@media (max-width: 620px) { .map-header { top: 10px; left: 10px; right: 10px; gap: 8px; } .service-status { display: none; } .header-actions { margin-left: auto; } .editor-header-button { padding: 8px 10px; } .toc-container { top: 88px; left: 10px; } .toc-panel { width: calc(100vw - 20px); max-height: calc(100vh - 176px); } .basemap-control { right: 10px; bottom: 48px; } .basemap-panel { width: calc(100vw - 20px); } .basemap-grid { grid-template-columns: 1fr; } .basemap-trigger { width: min(260px, calc(100vw - 20px)); } .coordinates { right: 10px; } }
+@media (max-width: 620px) { .map-header { top: 10px; left: 10px; right: 10px; gap: 8px; } .service-status { display: none; } .header-actions { margin-left: auto; } .editor-header-button { padding: 8px 10px; } .toc-container { top: 88px; left: 10px; } .toc-panel { width: calc(100vw - 20px); max-height: calc(100vh - 176px); overflow: visible; } .basemap-control { right: 10px; bottom: 48px; } .basemap-panel { width: calc(100vw - 20px); } .basemap-grid { grid-template-columns: 1fr; } .basemap-trigger { width: min(260px, calc(100vw - 20px)); } .coordinates { right: 10px; } .add-menu { right: 0; width: min(270px, calc(100vw - 44px)); } .feature-info { left: 10px; bottom: 10px; width: calc(100vw - 20px); } }
 @media (max-width: 980px) { .editor-grid { grid-template-columns: 1fr; } .editor-shell { max-height: 92vh; } }
