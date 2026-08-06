@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.pnpm-store/
+*.tsbuildinfo
+vite.config.js
+vite.config.d.ts
+.env
+.env.local
+*.log
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,53 @@
+# Visorapp
+
+Base de un visor web interoperable construido con React, TypeScript, Vite y OpenLayers.
+
+## Capacidades iniciales
+
+- Capas base OpenStreetMap.
+- ArcGIS REST `FeatureServer`/`MapServer` mediante consultas espaciales.
+- ArcGIS REST de teselas (`arcgis-tile`).
+- OGC WMS y WFS.
+- Catálogo declarativo y tipado en `src/config/layers.ts`.
+- Diseño responsive preparado para ampliar el panel de capas.
+
+WMTS está contemplado en el modelo, pero necesita leer el documento `GetCapabilities` de cada servicio para construir su matriz de teselas; se incorporará cuando se disponga del primer servicio real.
+
+## Desarrollo
+
+```bash
+pnpm install
+pnpm dev
+```
+
+Compilación de producción:
+
+```bash
+pnpm build
+```
+
+## Añadir una capa
+
+Edita `src/config/layers.ts`. Ejemplo WMS:
+
+```ts
+{
+  id: 'mi-capa',
+  title: 'Mi capa',
+  type: 'wms',
+  url: 'https://servidor/geoserver/wms',
+  layerName: 'espacio:nombre',
+  visible: true,
+}
+```
+
+Para ArcGIS FeatureServer, la URL debe terminar en el identificador numérico de la capa, por ejemplo `.../FeatureServer/0`.
+
+## Arquitectura prevista
+
+- `src/config`: catálogo y configuración por entorno.
+- `src/map`: adaptadores de protocolos geoespaciales.
+- `src/components`: interfaz desacoplada del acceso a datos.
+- Futuro backend/BFF: secretos, autenticación, proxy CORS, catálogo persistente y auditoría.
+
+No guardes tokens de ArcGIS ni credenciales en el repositorio. Para servicios protegidos se debe usar un backend intermediario o un flujo OAuth adecuado.
