@@ -9,7 +9,9 @@ import { fromLonLat } from 'ol/proj'
 import VectorSource from 'ol/source/Vector'
 import { Circle, Fill, Stroke, Style } from 'ol/style'
 import { createMapLayer } from '../../map/layerFactory'
-import type { ContentLayer, LayerDefinition, LayerType, MapConfiguration, VectorLayerStyle } from '../../map/types'
+import Feature from 'ol/Feature'
+import Point from 'ol/geom/Point'
+import type { ContentLayer, GeocodingConfiguration, LayerDefinition, LayerType, MapConfiguration, VectorLayerStyle } from '../../map/types'
 
 @Component({
   selector: 'app-map-viewer',
@@ -29,6 +31,13 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
   protected readonly tocOpen = signal(true)
   protected readonly addMenuOpen = signal(false)
   protected readonly serviceFormOpen = signal(false)
+  protected readonly geocodingFormOpen = signal(false)
+  protected readonly geocodingFileName = signal('')
+  protected readonly geocodingHeaders = signal<string[]>([])
+  protected readonly geocodingRows = signal<Record<string, string>[]>([])
+  protected readonly geocodingColumn = signal('')
+  protected readonly geocodingError = signal('')
+  protected readonly geocodingBusy = signal(false)
   protected readonly configurationError = signal('')
   protected readonly serviceError = signal('')
   protected readonly editorOpen = signal(false)
@@ -43,6 +52,8 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
   protected readonly projectionLabel = signal('')
   private map?: Map
   private configuration?: MapConfiguration
+  private geocodingConfiguration?: GeocodingConfiguration
+  private geocodingLayerId?: string
 
   async ngAfterViewInit(): Promise<void> {
     try {
@@ -51,6 +62,7 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
       this.configuration = configuration
       this.configDraft.set(structuredClone(configuration))
       this.themeDraft.set(this.parseThemeVars(await this.loadThemeCss()))
+      this.geocodingConfiguration = await this.loadGeocodingConfiguration()
       this.applySavedDrafts()
       const savedConfiguration = this.configDraft()
       const activeConfiguration = savedConfiguration ?? configuration
@@ -223,9 +235,78 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
     this.serviceFormOpen.set(true)
   }
 
+  protected showGeocodingForm(): void {
+    this.addMenuOpen.set(false)
+    this.geocodingError.set('')
+    this.geocodingFormOpen.set(true)
+  }
+
   protected closeServiceForm(): void {
     this.serviceFormOpen.set(false)
     this.serviceError.set('')
+  }
+
+  protected closeGeocodingForm(): void {
+    this.geocodingFormOpen.set(false)
+    this.geocodingError.set('')
+    this.geocodingFileName.set('')
+    this.geocodingHeaders.set([])
+    this.geocodingRows.set([])
+    this.geocodingColumn.set('')
+  }
+
+  protected async loadGeocodingCsv(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement
+    const file = input.files?.[0]
+    input.value = ''
+    if (!file) return
+    try {
+      const text = await file.text()
+      const parsed = this.parseCsv(text)
+      if (!parsed.rows.length) throw new Error('El CSV no contiene filas válidas')
+      this.geocodingFileName.set(file.name)
+      this.geocodingHeaders.set(parsed.headers)
+      this.geocodingRows.set(parsed.rows)
+      this.geocodingColumn.set(parsed.headers[0] ?? '')
+    } catch (error) {
+      console.error('No se pudo leer el CSV', error)
+      this.geocodingError.set('El CSV no se pudo interpretar. Revisa cabeceras y separadores.')
+    }
+  }
+
+  protected async runGeocoding(): Promise<void> {
+    if (!this.map || !this.geocodingConfiguration) return
+    const rows = this.geocodingRows()
+    const column = this.geocodingColumn()
+    if (!rows.length || !column) {
+      this.geocodingError.set('Primero carga un CSV y selecciona la columna de direcciones.')
+      return
+    }
+    this.geocodingBusy.set(true)
+    this.geocodingError.set('')
+    try {
+      const features: Feature[] = []
+      for (const row of rows) {
+        const query = String(row[column] ?? '').trim()
+        if (!query) continue
+        const location = await this.geocodeAddress(query)
+        if (!location) continue
+        const feature = new Feature({
+          geometry: new Point(fromLonLat([location.x, location.y])),
+        })
+        feature.setProperties({ ...row, geocodedAddress: query })
+        features.push(feature)
+      }
+      if (!features.length) throw new Error('No se encontró ninguna coincidencia')
+      this.upsertGeocodingLayer(features)
+      this.closeGeocodingForm()
+      this.editorStatus.set(`Geocodificación completada: ${features.length} puntos añadidos.`)
+    } catch (error) {
+      console.error('No se pudo geocodificar el CSV', error)
+      this.geocodingError.set('No se pudieron geocodificar las filas del CSV.')
+    } finally {
+      this.geocodingBusy.set(false)
+    }
   }
 
   protected addRemoteService(event: SubmitEvent): void {
@@ -260,6 +341,10 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
     }
   }
 
+  protected get geocodingServiceTitle(): string {
+    return this.geocodingConfiguration?.title ?? 'Servicio de geocodificación'
+  }
+
   protected activeBaseMapTitle(): string {
     return this.baseMaps().find((item) => item.id === this.activeBaseMapId())?.title ?? 'Mapa base'
   }
@@ -280,6 +365,10 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
 
   private storageKey(suffix: string): string {
     return `visorapp:${suffix}`
+  }
+
+  private async loadGeocodingConfiguration(): Promise<GeocodingConfiguration> {
+    return this.loadJson<GeocodingConfiguration>('./config/geocoding.json')
   }
 
   private async loadConfiguration(): Promise<MapConfiguration> {
@@ -312,6 +401,114 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
     const response = await fetch('./config/theme.css', { cache: 'no-store' })
     if (!response.ok) throw new Error(`El tema respondió ${response.status}`)
     return response.text()
+  }
+
+  private parseCsv(text: string): { headers: string[]; rows: Record<string, string>[] } {
+    const lines = text.split(/\r?\n/).filter((line) => line.trim().length > 0)
+    if (!lines.length) return { headers: [], rows: [] }
+    const delimiter = this.detectDelimiter(lines[0])
+    const headers = this.parseCsvLine(lines[0], delimiter)
+    const rows = lines.slice(1).map((line) => {
+      const values = this.parseCsvLine(line, delimiter)
+      return Object.fromEntries(headers.map((header, index) => [header, values[index] ?? '']))
+    })
+    return { headers, rows }
+  }
+
+  private detectDelimiter(line: string): ',' | ';' | '\t' {
+    const candidates: Array<',' | ';' | '\t'> = [',', ';', '\t']
+    return candidates.sort((a, b) => this.countOccurrences(line, b) - this.countOccurrences(line, a))[0]
+  }
+
+  private countOccurrences(text: string, token: string): number {
+    return (text.match(new RegExp(token.replace('\\', '\\\\'), 'g')) ?? []).length
+  }
+
+  private parseCsvLine(line: string, delimiter: ',' | ';' | '\t'): string[] {
+    const values: string[] = []
+    let current = ''
+    let inQuotes = false
+    for (let index = 0; index < line.length; index += 1) {
+      const character = line[index]
+      if (character === '"') {
+        const next = line[index + 1]
+        if (inQuotes && next === '"') {
+          current += '"'
+          index += 1
+        } else {
+          inQuotes = !inQuotes
+        }
+        continue
+      }
+      if (character === delimiter && !inQuotes) {
+        values.push(current.trim())
+        current = ''
+        continue
+      }
+      current += character
+    }
+    values.push(current.trim())
+    return values
+  }
+
+  private async geocodeAddress(address: string): Promise<{ x: number; y: number } | null> {
+    const configuration = this.geocodingConfiguration
+    if (!configuration) return null
+    const url = configuration.endpointTemplate.replaceAll('{query}', encodeURIComponent(address))
+    const response = await fetch(url)
+    if (!response.ok) throw new Error(`Geocoder respondió ${response.status}`)
+    const json = await response.json() as Record<string, unknown>
+    const candidates = this.readPath(json, configuration.resultPath.candidates)
+    const candidate = Array.isArray(candidates) ? candidates[0] as Record<string, unknown> | undefined : undefined
+    if (!candidate) return null
+    const x = Number(this.readPath(candidate, configuration.resultPath.x))
+    const y = Number(this.readPath(candidate, configuration.resultPath.y))
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null
+    return { x, y }
+  }
+
+  private readPath(source: unknown, path: string): unknown {
+    return path.split('.').reduce<unknown>((current, key) => {
+      if (current && typeof current === 'object' && key in current) return (current as Record<string, unknown>)[key]
+      return undefined
+    }, source)
+  }
+
+  private upsertGeocodingLayer(features: Feature[]): void {
+    if (!this.map) return
+    if (this.geocodingLayerId) {
+      const existing = this.findMapLayer(this.geocodingLayerId)
+      if (existing) this.map.removeLayer(existing)
+    }
+    const layerId = this.createId('geocode')
+    this.geocodingLayerId = layerId
+    const layer = new VectorLayer({
+      source: new VectorSource({ features }),
+      style: new Style({
+        stroke: new Stroke({ color: this.configuration!.serviceLayerStyle.strokeColor, width: this.configuration!.serviceLayerStyle.strokeWidth }),
+        fill: new Fill({ color: this.configuration!.serviceLayerStyle.fillColor }),
+        image: new Circle({
+          radius: this.configuration!.serviceLayerStyle.pointRadius + 2,
+          fill: new Fill({ color: this.configuration!.serviceLayerStyle.pointColor }),
+          stroke: new Stroke({ color: this.configuration!.serviceLayerStyle.pointStrokeColor, width: 1 }),
+        }),
+      }),
+      properties: { catalogId: layerId, title: 'Geocodificación CSV', layerRole: 'content' },
+    })
+    this.map.addLayer(layer)
+    this.contentLayers.update((items) => [
+      ...items.filter((item) => item.id !== layerId),
+      {
+        id: layerId,
+        title: 'Geocodificación CSV',
+        type: 'geojson',
+        visible: true,
+        opacity: 1,
+        removable: true,
+        sourceKind: 'service',
+        group: this.geocodingServiceTitle,
+      },
+    ])
   }
 
   private parseThemeVars(cssText: string): Record<string, string> {

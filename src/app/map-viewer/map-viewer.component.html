@@ -38,6 +38,7 @@
             <div class="add-menu">
               <button type="button" (click)="openFilePicker()"><i>⇧</i><span><strong>Archivo local</strong><small>GeoJSON, JSON o KML</small></span></button>
               <button type="button" (click)="showServiceForm()"><i>⌁</i><span><strong>Servicio de mapas</strong><small>ArcGIS REST, WMS o WFS</small></span></button>
+              <button type="button" (click)="showGeocodingForm()"><i>⌖</i><span><strong>Geocodificación CSV</strong><small>Direcciones a puntos</small></span></button>
             </div>
           }
           <input #fileInput type="file" accept=".geojson,.json,.kml,application/geo+json,application/json" (change)="loadLocalFile($event)" hidden />
@@ -288,6 +289,39 @@
           <div class="form-actions">
             <button type="button" class="secondary" (click)="closeServiceForm()">Cancelar</button>
             <button type="submit" class="primary">Añadir al mapa</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+
+  @if (geocodingFormOpen()) {
+    <div class="modal-backdrop" (click)="closeGeocodingForm()">
+      <section class="service-modal" role="dialog" aria-modal="true" aria-labelledby="geocoding-title" (click)="$event.stopPropagation()">
+        <div class="modal-heading">
+          <div><span>{{ geocodingServiceTitle }}</span><h2 id="geocoding-title">Cargar CSV y geocodificar</h2></div>
+          <button type="button" (click)="closeGeocodingForm()" aria-label="Cerrar formulario">×</button>
+        </div>
+        <form (submit)="$event.preventDefault(); runGeocoding()">
+          <label>Archivo CSV
+            <input type="file" accept=".csv,text/csv" (change)="loadGeocodingCsv($event)" />
+          </label>
+          <label>Columna de dirección
+            <select [value]="geocodingColumn()" (change)="geocodingColumn.set($any($event.target).value)">
+              @for (header of geocodingHeaders(); track header) {
+                <option [value]="header">{{ header }}</option>
+              }
+            </select>
+          </label>
+          <label>Filas cargadas
+            <input type="text" [value]="geocodingRows().length" readonly />
+          </label>
+          <p class="form-help">Servicio: {{ geocodingServiceTitle }}</p>
+          @if (geocodingFileName()) { <p class="form-help">Archivo: {{ geocodingFileName() }}</p> }
+          @if (geocodingError()) { <p class="form-error" role="alert">{{ geocodingError() }}</p> }
+          <div class="form-actions">
+            <button type="button" class="secondary" (click)="closeGeocodingForm()">Cancelar</button>
+            <button type="submit" class="primary" [disabled]="geocodingBusy() || !geocodingRows().length">Geocodificar</button>
           </div>
         </form>
       </section>

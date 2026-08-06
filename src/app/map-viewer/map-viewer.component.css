@@ -56,6 +56,7 @@
 .add-menu span { display: flex; flex-direction: column; }
 .add-menu strong { font-size: .72rem; }
 .add-menu small { margin-top: 2px; color: var(--viewer-muted); font-size: .62rem; }
+.add-menu button:last-child i { color: var(--viewer-service); background: var(--viewer-service-surface); }
 .toc-list { display: flex; flex-direction: column; gap: 7px; padding: 12px; overflow-y: auto; }
 .toc-layer { display: grid; grid-template-columns: 30px 34px minmax(0,1fr) 24px; align-items: center; gap: 8px; min-height: 58px; padding: 9px 8px; border: 1px solid var(--viewer-border); border-radius: 10px; background: var(--viewer-surface); transition: opacity .18s; }
 .toc-layer.inactive { opacity: .58; }
@@ -86,6 +87,8 @@
 .service-modal label small { color: var(--viewer-muted); font-size: .6rem; font-weight: 400; }
 .service-modal input, .service-modal select { width: 100%; padding: 10px 11px; border: 1px solid var(--viewer-border); border-radius: 8px; outline: none; color: var(--viewer-text); background: var(--viewer-surface-soft); font-size: .75rem; }
 .service-modal input:focus, .service-modal select:focus { border-color: var(--viewer-primary); box-shadow: 0 0 0 3px var(--viewer-primary-light); }
+.service-modal button:disabled { opacity: .55; cursor: not-allowed; }
+.form-help { margin: 0; color: var(--viewer-muted); font-size: .66rem; }
 .form-error { margin: 0; padding: 9px 10px; border-radius: 7px; color: var(--viewer-error); background: var(--viewer-error-surface); font-size: .68rem; }
 .form-actions { display: flex; justify-content: flex-end; gap: 9px; padding-top: 4px; }
 .form-actions button { padding: 9px 14px; border-radius: 8px; cursor: pointer; font-size: .72rem; font-weight: 700; }

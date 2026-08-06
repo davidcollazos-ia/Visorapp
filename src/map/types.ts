@@ -46,6 +46,7 @@ export interface MapConfiguration {
   defaultBaseMapId: string
   baseMaps: LayerDefinition[]
   layers?: LayerDefinition[]
+  geocoding?: GeocodingConfiguration
 }
 
 export interface ConfigurationBundle {
@@ -56,6 +57,20 @@ export interface ConfigurationBundle {
   defaultBaseMapId: string
   baseMaps: LayerDefinition[]
   layers: LayerDefinition[]
+}
+
+export interface GeocodingConfiguration {
+  title: string
+  provider: 'arcgis'
+  endpointTemplate: string
+  maxResults: number
+  delimiter: ',' | ';' | '\t'
+  resultPath: {
+    candidates: string
+    x: string
+    y: string
+    label?: string
+  }
 }
 
 export interface ContentLayer extends LayerDefinition {

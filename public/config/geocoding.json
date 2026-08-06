@@ -1,0 +1,13 @@
+{
+  "title": "Geocodificación CSV",
+  "provider": "arcgis",
+  "endpointTemplate": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&singleLine={query}&maxLocations=1",
+  "maxResults": 1,
+  "delimiter": ",",
+  "resultPath": {
+    "candidates": "candidates",
+    "x": "location.x",
+    "y": "location.y",
+    "label": "address"
+  }
+}
