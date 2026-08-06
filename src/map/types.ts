@@ -10,9 +10,39 @@ export interface LayerDefinition {
   opacity?: number
   group?: string
   removable?: boolean
+  style?: VectorLayerStyle
+}
+
+export interface VectorLayerStyle {
+  strokeColor: string
+  fillColor: string
+  pointColor: string
+  pointStrokeColor: string
+  strokeWidth: number
+  pointRadius: number
 }
 
 export interface MapConfiguration {
+  application: {
+    title: string
+    eyebrow: string
+    statusText: string
+  }
+  map: {
+    center: [number, number]
+    zoom: number
+    minZoom: number
+    projectionLabel: string
+  }
+  fileLayerStyle: {
+    strokeColor: string
+    fillColor: string
+    pointColor: string
+    pointStrokeColor: string
+    strokeWidth: number
+    pointRadius: number
+  }
+  serviceLayerStyle: VectorLayerStyle
   defaultBaseMapId: string
   baseMaps: LayerDefinition[]
   layers?: LayerDefinition[]

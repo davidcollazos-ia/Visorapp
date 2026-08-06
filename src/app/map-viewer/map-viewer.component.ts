@@ -31,12 +31,18 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
   protected readonly serviceFormOpen = signal(false)
   protected readonly configurationError = signal('')
   protected readonly serviceError = signal('')
+  protected readonly applicationTitle = signal('')
+  protected readonly applicationEyebrow = signal('')
+  protected readonly statusText = signal('')
+  protected readonly projectionLabel = signal('')
   private map?: Map
+  private configuration?: MapConfiguration
 
   async ngAfterViewInit(): Promise<void> {
     try {
       const configuration = await this.loadConfiguration()
       this.validateConfiguration(configuration)
+      this.configuration = configuration
       const selectedId = configuration.baseMaps.some((item) => item.id === configuration.defaultBaseMapId)
         ? configuration.defaultBaseMapId
         : configuration.baseMaps[0].id
@@ -49,6 +55,11 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
       this.baseMaps.set(configuration.baseMaps)
       this.contentLayers.set(configuredLayers)
       this.activeBaseMapId.set(selectedId)
+      this.applicationTitle.set(configuration.application.title)
+      document.title = configuration.application.title
+      this.applicationEyebrow.set(configuration.application.eyebrow)
+      this.statusText.set(configuration.application.statusText)
+      this.projectionLabel.set(configuration.map.projectionLabel)
 
       const baseMapLayers = configuration.baseMaps.map((definition) => {
         const layer = createMapLayer({ ...definition, visible: definition.id === selectedId })
@@ -64,7 +75,11 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
         target: this.mapTarget.nativeElement,
         layers: [...baseMapLayers, ...thematicLayers],
         controls: defaultControls().extend([new ScaleLine({ bar: true, text: true })]),
-        view: new View({ center: fromLonLat([-3.7, 40.4]), zoom: 5.8, minZoom: 2 }),
+        view: new View({
+          center: fromLonLat(configuration.map.center),
+          zoom: configuration.map.zoom,
+          minZoom: configuration.map.minZoom,
+        }),
       })
     } catch (error) {
       console.error('No se pudo iniciar el visor', error)
@@ -119,9 +134,13 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
       const layer = new VectorLayer({
         source: new VectorSource({ features }),
         style: new Style({
-          stroke: new Stroke({ color: '#d1495b', width: 2 }),
-          fill: new Fill({ color: 'rgba(209, 73, 91, .18)' }),
-          image: new Circle({ radius: 5, fill: new Fill({ color: '#d1495b' }), stroke: new Stroke({ color: '#fff', width: 1 }) }),
+          stroke: new Stroke({ color: this.configuration!.fileLayerStyle.strokeColor, width: this.configuration!.fileLayerStyle.strokeWidth }),
+          fill: new Fill({ color: this.configuration!.fileLayerStyle.fillColor }),
+          image: new Circle({
+            radius: this.configuration!.fileLayerStyle.pointRadius,
+            fill: new Fill({ color: this.configuration!.fileLayerStyle.pointColor }),
+            stroke: new Stroke({ color: this.configuration!.fileLayerStyle.pointStrokeColor, width: 1 }),
+          }),
         }),
         properties: { catalogId: id, title: file.name, layerRole: 'content' },
       })
@@ -165,6 +184,7 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
         id: this.createId('service'), title, type, url,
         layerName: layerName || undefined, visible: true, opacity: 1,
         removable: true, sourceKind: 'service', group: 'Servicios remotos',
+        style: this.configuration!.serviceLayerStyle,
       }
       const layer = createMapLayer(definition)
       layer.set('layerRole', 'content')
@@ -205,6 +225,9 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
   private validateConfiguration(configuration: MapConfiguration): void {
     if (!Array.isArray(configuration.baseMaps) || configuration.baseMaps.length === 0) {
       throw new Error('La configuración debe contener al menos un mapa base')
+    }
+    if (!configuration.application || !configuration.map || !configuration.fileLayerStyle || !configuration.serviceLayerStyle) {
+      throw new Error('Faltan bloques generales de configuración')
     }
     const ids = new Set<string>()
     ;[...configuration.baseMaps, ...(configuration.layers ?? [])].forEach((item) => {

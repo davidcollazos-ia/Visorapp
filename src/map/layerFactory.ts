@@ -7,14 +7,22 @@ import OSM from 'ol/source/OSM'
 import TileArcGISRest from 'ol/source/TileArcGISRest'
 import TileWMS from 'ol/source/TileWMS'
 import VectorSource from 'ol/source/Vector'
-import { Fill, Stroke, Style } from 'ol/style'
+import { Circle, Fill, Stroke, Style } from 'ol/style'
 import type { Layer } from 'ol/layer'
 import type { LayerDefinition } from './types'
 
-const vectorStyle = new Style({
-  stroke: new Stroke({ color: '#0077b6', width: 2 }),
-  fill: new Fill({ color: 'rgba(0, 119, 182, 0.18)' }),
-})
+function createVectorStyle(definition: LayerDefinition): Style {
+  if (!definition.style) throw new Error(`La capa vectorial ${definition.id} necesita style en la configuración`)
+  return new Style({
+    stroke: new Stroke({ color: definition.style.strokeColor, width: definition.style.strokeWidth }),
+    fill: new Fill({ color: definition.style.fillColor }),
+    image: new Circle({
+      radius: definition.style.pointRadius,
+      fill: new Fill({ color: definition.style.pointColor }),
+      stroke: new Stroke({ color: definition.style.pointStrokeColor, width: 1 }),
+    }),
+  })
+}
 
 function requireUrl(definition: LayerDefinition): string {
   if (!definition.url) throw new Error(`La capa ${definition.id} necesita una URL`)
@@ -80,7 +88,7 @@ export function createMapLayer(definition: LayerDefinition): Layer {
           return []
         }
     })
-    return new VectorLayer({ ...common, source, style: vectorStyle })
+    return new VectorLayer({ ...common, source, style: createVectorStyle(definition) })
   }
 
   if (definition.type === 'wfs') {
@@ -97,7 +105,7 @@ export function createMapLayer(definition: LayerDefinition): Layer {
         })}`,
         strategy: bboxStrategy,
       }),
-      style: vectorStyle,
+      style: createVectorStyle(definition),
     })
   }
 

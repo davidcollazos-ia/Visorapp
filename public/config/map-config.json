@@ -1,4 +1,31 @@
 {
+  "application": {
+    "title": "Visor territorial",
+    "eyebrow": "Infraestructura de datos espaciales",
+    "statusText": "Servicios disponibles"
+  },
+  "map": {
+    "center": [-3.7, 40.4],
+    "zoom": 5.8,
+    "minZoom": 2,
+    "projectionLabel": "ETRS89 · EPSG:3857"
+  },
+  "fileLayerStyle": {
+    "strokeColor": "#d1495b",
+    "fillColor": "rgba(209, 73, 91, 0.18)",
+    "pointColor": "#d1495b",
+    "pointStrokeColor": "#ffffff",
+    "strokeWidth": 2,
+    "pointRadius": 5
+  },
+  "serviceLayerStyle": {
+    "strokeColor": "#0077b6",
+    "fillColor": "rgba(0, 119, 182, 0.18)",
+    "pointColor": "#0077b6",
+    "pointStrokeColor": "#ffffff",
+    "strokeWidth": 2,
+    "pointRadius": 5
+  },
   "defaultBaseMapId": "osm",
   "baseMaps": [
     {

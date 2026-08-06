@@ -1,0 +1,41 @@
+/* Tema editable en tiempo de ejecución. No requiere recompilar Angular. */
+:root {
+  --viewer-primary: #087f8c;
+  --viewer-primary-strong: #00689d;
+  --viewer-primary-light: #dff1f2;
+  --viewer-primary-surface: #edf7f7;
+  --viewer-primary-border: #76b8c2;
+  --viewer-success: #2da866;
+  --viewer-success-ring: rgba(45, 168, 102, 0.13);
+  --viewer-text: #18364b;
+  --viewer-text-secondary: #536b7d;
+  --viewer-muted: #81909d;
+  --viewer-surface: #ffffff;
+  --viewer-surface-soft: #f7f9fa;
+  --viewer-surface-control: #edf3f5;
+  --viewer-surface-glass: rgba(255, 255, 255, 0.94);
+  --viewer-surface-glass-strong: rgba(255, 255, 255, 0.96);
+  --viewer-border-glass: rgba(255, 255, 255, 0.82);
+  --viewer-border: #dfe7ec;
+  --viewer-map-background: #d8e2e8;
+  --viewer-disabled: #bbc7cd;
+  --viewer-danger: #9a5963;
+  --viewer-danger-surface: #faedef;
+  --viewer-error: #7a2020;
+  --viewer-error-surface: #fff0f0;
+  --viewer-file: #a5485b;
+  --viewer-file-surface: #f6e5e8;
+  --viewer-service: #7555a3;
+  --viewer-service-surface: #ece7f5;
+  --viewer-backdrop: rgba(12, 31, 45, 0.42);
+  --viewer-shadow: rgba(13, 38, 62, 0.20);
+  --viewer-shadow-soft: rgba(13, 38, 62, 0.14);
+  --viewer-preview-osm: linear-gradient(145deg, #b7d5bd 10%, #e5d7a7 45%, #8fc7d5 46%);
+  --viewer-preview-arcgis: linear-gradient(145deg, #183f54 5%, #557b45 35%, #b0905c 72%, #153f57 73%);
+  --viewer-preview-wms: repeating-linear-gradient(25deg, #e6e1c8 0 8px, #c7d8b8 8px 16px, #a8cee0 16px 21px);
+  --viewer-preview-line: rgba(255, 255, 255, 0.80);
+  --viewer-preview-line-secondary: rgba(29, 91, 108, 0.50);
+  --viewer-radius-sm: 8px;
+  --viewer-radius-md: 12px;
+  --viewer-radius-lg: 15px;
+}

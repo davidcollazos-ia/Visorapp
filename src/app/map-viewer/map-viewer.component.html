@@ -4,10 +4,10 @@
   <header class="map-header">
     <div class="brand-mark" aria-hidden="true">V</div>
     <div class="heading-copy">
-      <span>Infraestructura de datos espaciales</span>
-      <h1>Visor territorial</h1>
+      <span>{{ applicationEyebrow() }}</span>
+      <h1>{{ applicationTitle() }}</h1>
     </div>
-    <div class="service-status"><i></i> Servicios disponibles</div>
+    <div class="service-status"><i></i> {{ statusText() }}</div>
   </header>
 
   @if (configurationError()) {
@@ -107,7 +107,7 @@
     </div>
   }
 
-  <div class="coordinates">ETRS89 · EPSG:3857</div>
+  <div class="coordinates">{{ projectionLabel() }}</div>
 
   @if (serviceFormOpen()) {
     <div class="modal-backdrop" (click)="closeServiceForm()">

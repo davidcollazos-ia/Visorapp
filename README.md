@@ -45,6 +45,8 @@ Para ArcGIS FeatureServer, la URL debe terminar en el identificador numérico de
 
 Las capas temáticas iniciales se declaran en la propiedad `layers` del mismo fichero. Usa `"removable": false` para proteger una capa del catálogo. Las capas que se incorporan desde la interfaz —archivos GeoJSON/KML o servicios remotos— son temporales y se pueden quitar de la tabla de contenidos.
 
+La vista inicial, los textos de la aplicación y la simbología de archivos locales también se configuran en `public/config/map-config.json`. El tema visual completo se controla mediante variables CSS en `public/config/theme.css`; ambos ficheros se leen en tiempo de ejecución y pueden modificarse sin cambiar el código Angular.
+
 ## Arquitectura prevista
 
 - `public/config`: configuración editable que se carga al iniciar el visor.
