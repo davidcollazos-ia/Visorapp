@@ -1,0 +1,23 @@
+[
+  {
+    "id": "osm",
+    "title": "OpenStreetMap",
+    "type": "osm",
+    "opacity": 1
+  },
+  {
+    "id": "arcgis-imagery",
+    "title": "Imagen satélite",
+    "type": "arcgis-tile",
+    "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer",
+    "opacity": 1
+  },
+  {
+    "id": "ign-base",
+    "title": "Cartografía IGN",
+    "type": "wms",
+    "url": "https://www.ign.es/wms-inspire/ign-base",
+    "layerName": "IGNBaseTodo",
+    "opacity": 1
+  }
+]

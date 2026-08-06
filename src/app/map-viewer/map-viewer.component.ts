@@ -9,7 +9,7 @@ import { fromLonLat } from 'ol/proj'
 import VectorSource from 'ol/source/Vector'
 import { Circle, Fill, Stroke, Style } from 'ol/style'
 import { createMapLayer } from '../../map/layerFactory'
-import type { ContentLayer, LayerDefinition, LayerType, MapConfiguration } from '../../map/types'
+import type { ContentLayer, LayerDefinition, LayerType, MapConfiguration, VectorLayerStyle } from '../../map/types'
 
 @Component({
   selector: 'app-map-viewer',
@@ -35,6 +35,7 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
   protected readonly editorTab = signal<'config' | 'theme'>('config')
   protected readonly configDraft = signal<MapConfiguration | null>(null)
   protected readonly themeDraft = signal<Record<string, string>>({})
+  protected readonly runtimeConfigSaved = signal(false)
   protected readonly editorStatus = signal('')
   protected readonly applicationTitle = signal('')
   protected readonly applicationEyebrow = signal('')
@@ -48,46 +49,12 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
       const configuration = await this.loadConfiguration()
       this.validateConfiguration(configuration)
       this.configuration = configuration
-      const selectedId = configuration.baseMaps.some((item) => item.id === configuration.defaultBaseMapId)
-        ? configuration.defaultBaseMapId
-        : configuration.baseMaps[0].id
-      const configuredLayers = (configuration.layers ?? []).map((item) => ({
-        ...item,
-        removable: item.removable ?? false,
-        sourceKind: 'catalog' as const,
-      }))
-
-      this.baseMaps.set(configuration.baseMaps)
-      this.contentLayers.set(configuredLayers)
       this.configDraft.set(structuredClone(configuration))
       this.themeDraft.set(this.parseThemeVars(await this.loadThemeCss()))
-      this.activeBaseMapId.set(selectedId)
-      this.applicationTitle.set(configuration.application.title)
-      document.title = configuration.application.title
-      this.applicationEyebrow.set(configuration.application.eyebrow)
-      this.statusText.set(configuration.application.statusText)
-      this.projectionLabel.set(configuration.map.projectionLabel)
-
-      const baseMapLayers = configuration.baseMaps.map((definition) => {
-        const layer = createMapLayer({ ...definition, visible: definition.id === selectedId })
-        layer.set('layerRole', 'base-map')
-        return layer
-      })
-      const thematicLayers = configuredLayers.map((definition) => {
-        const layer = createMapLayer(definition)
-        layer.set('layerRole', 'content')
-        return layer
-      })
-      this.map = new Map({
-        target: this.mapTarget.nativeElement,
-        layers: [...baseMapLayers, ...thematicLayers],
-        controls: defaultControls().extend([new ScaleLine({ bar: true, text: true })]),
-        view: new View({
-          center: fromLonLat(configuration.map.center),
-          zoom: configuration.map.zoom,
-          minZoom: configuration.map.minZoom,
-        }),
-      })
+      this.applySavedDrafts()
+      const savedConfiguration = this.configDraft()
+      const activeConfiguration = savedConfiguration ?? configuration
+      this.applyConfiguration(activeConfiguration)
     } catch (error) {
       console.error('No se pudo iniciar el visor', error)
       this.configurationError.set('No se ha podido cargar la configuración del visor.')
@@ -105,13 +72,8 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
   protected updateConfig(): void {
     const draft = this.configDraft()
     if (!draft) return
-    this.baseMaps.set(draft.baseMaps)
-    this.contentLayers.set((draft.layers ?? []).map((item) => ({
-      ...item,
-      removable: item.removable ?? false,
-      sourceKind: 'catalog' as const,
-    })))
-    this.editorStatus.set('Configuración actualizada en memoria. Puedes exportar el JSON o seguir ajustando.')
+    this.applyConfiguration(draft)
+    this.editorStatus.set('Configuración aplicada al visor. Ya puedes guardarla en el navegador o exportarla.')
   }
 
   protected updateThemeVar(name: string, value: string): void {
@@ -175,6 +137,22 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
 
   protected exportTheme(): void {
     this.downloadText('theme.css', this.buildThemeCss(this.themeDraft()), 'text/css')
+  }
+
+  protected saveDrafts(): void {
+    const draft = this.configDraft()
+    if (!draft) return
+    localStorage.setItem(this.storageKey('config'), JSON.stringify(draft))
+    localStorage.setItem(this.storageKey('theme'), JSON.stringify(this.themeDraft()))
+    this.runtimeConfigSaved.set(true)
+    this.editorStatus.set('Guardado en el navegador. Se aplicará al recargar el visor.')
+  }
+
+  protected clearDrafts(): void {
+    localStorage.removeItem(this.storageKey('config'))
+    localStorage.removeItem(this.storageKey('theme'))
+    this.runtimeConfigSaved.set(false)
+    this.editorStatus.set('Se han eliminado los cambios guardados en el navegador.')
   }
 
   protected selectBaseMap(id: string): void {
@@ -300,10 +278,34 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
     return `${prefix}-${globalThis.crypto?.randomUUID?.() ?? Date.now()}`
   }
 
+  private storageKey(suffix: string): string {
+    return `visorapp:${suffix}`
+  }
+
   private async loadConfiguration(): Promise<MapConfiguration> {
-    const response = await fetch('./config/map-config.json', { cache: 'no-store' })
-    if (!response.ok) throw new Error(`La configuración respondió ${response.status}`)
-    return response.json() as Promise<MapConfiguration>
+    const [app, map, fileLayerStyle, serviceLayerStyle, baseMaps, layers] = await Promise.all([
+      this.loadJson<MapConfiguration['application']>('./config/app.json'),
+      this.loadJson<MapConfiguration['map']>('./config/map.json'),
+      this.loadJson<MapConfiguration['fileLayerStyle']>('./config/file-layer-style.json'),
+      this.loadJson<VectorLayerStyle>('./config/service-layer-style.json'),
+      this.loadJson<LayerDefinition[]>('./config/basemaps.json'),
+      this.loadJson<LayerDefinition[]>('./config/layers.json'),
+    ])
+    return {
+      application: app,
+      map,
+      fileLayerStyle,
+      serviceLayerStyle,
+      defaultBaseMapId: baseMaps[0]?.id ?? '',
+      baseMaps,
+      layers,
+    }
+  }
+
+  private async loadJson<T>(url: string): Promise<T> {
+    const response = await fetch(url, { cache: 'no-store' })
+    if (!response.ok) throw new Error(`La configuración respondió ${response.status} en ${url}`)
+    return response.json() as Promise<T>
   }
 
   private async loadThemeCss(): Promise<string> {
@@ -333,6 +335,69 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
     anchor.download = filename
     anchor.click()
     URL.revokeObjectURL(url)
+  }
+
+  private applyConfiguration(configuration: MapConfiguration): void {
+    this.configuration = configuration
+    this.baseMaps.set(configuration.baseMaps)
+    this.contentLayers.set((configuration.layers ?? []).map((item) => ({
+      ...item,
+      removable: item.removable ?? false,
+      sourceKind: 'catalog' as const,
+    })))
+    this.applicationTitle.set(configuration.application.title)
+    this.applicationEyebrow.set(configuration.application.eyebrow)
+    this.statusText.set(configuration.application.statusText)
+    this.projectionLabel.set(configuration.map.projectionLabel)
+    document.title = configuration.application.title
+
+    const selectedId = configuration.baseMaps.some((item) => item.id === configuration.defaultBaseMapId)
+      ? configuration.defaultBaseMapId
+      : configuration.baseMaps[0]?.id ?? ''
+    this.activeBaseMapId.set(selectedId)
+
+    const baseMapLayers = configuration.baseMaps.map((definition) => {
+      const layer = createMapLayer({ ...definition, visible: definition.id === selectedId })
+      layer.set('layerRole', 'base-map')
+      return layer
+    })
+    const thematicLayers = (configuration.layers ?? []).map((definition) => {
+      const layer = createMapLayer({ ...definition, visible: definition.visible ?? true })
+      layer.set('layerRole', 'content')
+      return layer
+    })
+
+    const oldMap = this.map
+    if (oldMap) oldMap.setTarget(undefined)
+    this.map = new Map({
+      target: this.mapTarget.nativeElement,
+      layers: [...baseMapLayers, ...thematicLayers],
+      controls: defaultControls().extend([new ScaleLine({ bar: true, text: true })]),
+      view: new View({
+        center: fromLonLat(configuration.map.center),
+        zoom: configuration.map.zoom,
+        minZoom: configuration.map.minZoom,
+      }),
+    })
+  }
+
+  private applySavedDrafts(): void {
+    const config = localStorage.getItem(this.storageKey('config'))
+    const theme = localStorage.getItem(this.storageKey('theme'))
+    if (config) {
+      try {
+        this.configDraft.set(JSON.parse(config) as MapConfiguration)
+      } catch {
+        localStorage.removeItem(this.storageKey('config'))
+      }
+    }
+    if (theme) {
+      try {
+        this.themeDraft.set(JSON.parse(theme) as Record<string, string>)
+      } catch {
+        localStorage.removeItem(this.storageKey('theme'))
+      }
+    }
   }
 
   private validateConfiguration(configuration: MapConfiguration): void {

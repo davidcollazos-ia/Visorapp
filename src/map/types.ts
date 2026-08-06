@@ -48,6 +48,16 @@ export interface MapConfiguration {
   layers?: LayerDefinition[]
 }
 
+export interface ConfigurationBundle {
+  application: MapConfiguration['application']
+  map: MapConfiguration['map']
+  fileLayerStyle: MapConfiguration['fileLayerStyle']
+  serviceLayerStyle: VectorLayerStyle
+  defaultBaseMapId: string
+  baseMaps: LayerDefinition[]
+  layers: LayerDefinition[]
+}
+
 export interface ContentLayer extends LayerDefinition {
   removable: boolean
   sourceKind: 'catalog' | 'file' | 'service'
